@@ -1,22 +1,36 @@
-apply plugin: 'java'
+// Build against an installed Ghidra distribution. Pass either:
+//   GHIDRA_INSTALL_DIR=/path/to/ghidra ./gradlew
+// or
+//   ./gradlew -PGHIDRA_INSTALL_DIR=/path/to/ghidra
 
-extension {
-    name = 'GhidraMCP'
-    description = 'Local HTTP bridge exposing Ghidra analysis operations to MCP clients.'
-    author = 'Manus AI'
-    createdOn = '2026-08-25'
+def ghidraInstallDirValue = providers.gradleProperty('GHIDRA_INSTALL_DIR')
+    .orElse(providers.environmentVariable('GHIDRA_INSTALL_DIR'))
+    .orNull
+
+if (ghidraInstallDirValue == null || ghidraInstallDirValue.trim().isEmpty()) {
+    throw new GradleException(
+        'GHIDRA_INSTALL_DIR is required. Set it to an installed Ghidra distribution, ' +
+        'for example: GHIDRA_INSTALL_DIR=/opt/ghidra ./gradlew buildExtension')
 }
 
-repositories {
-    mavenCentral()
+def ghidraInstallDir = file(ghidraInstallDirValue).canonicalFile
+if (!new File(ghidraInstallDir, 'support/buildExtension.gradle').isFile()) {
+    throw new GradleException("Invalid GHIDRA_INSTALL_DIR: ${ghidraInstallDir}. " +
+        'Expected support/buildExtension.gradle in an installed Ghidra distribution.')
 }
 
-dependencies {
-    implementation project(':Ghidra')
-}
+apply from: new File(ghidraInstallDir, 'support/buildExtension.gradle')
 
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+group = 'io.github.mohammedtaha_ai.ghidra_mcp'
+version = '0.1.0'
+
+description = 'Local HTTP bridge exposing Ghidra analysis operations to MCP clients.'
+
+tasks.named('jar') {
+    manifest {
+        attributes(
+            'Implementation-Title': 'Ghidra MCP',
+            'Implementation-Version': project.version
+        )
     }
 }

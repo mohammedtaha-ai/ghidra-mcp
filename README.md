@@ -33,9 +33,17 @@ The Java component is the only component that calls Ghidra APIs. Write operation
 
 ### Build the Ghidra extension
 
-The extension follows Ghidra's extension layout. From a checked-out Ghidra source tree, copy or link this module into the Ghidra build as `Ghidra/Extensions/GhidraMCP`, include it in the extension build, and create the distribution package using the normal Ghidra Gradle workflow. Install the resulting extension through Ghidra's Extension Manager and enable **Ghidra MCP** for the active tool.
+The extension is built against an **installed Ghidra distribution**, not a source checkout. It was compiled successfully against Ghidra 12.1.3 with Java 21. Set `GHIDRA_INSTALL_DIR` to the directory that contains `support/buildExtension.gradle`, then run the Gradle wrapper or a Gradle version supported by that Ghidra release:
 
-The plugin starts a local server on `127.0.0.1:8080`. Set the JVM property `-Dghidra.mcp.port=PORT` if another port is needed.
+```bash
+cd ghidra-extension
+export GHIDRA_INSTALL_DIR=/opt/ghidra_12.1.3_PUBLIC
+/path/to/gradle/bin/gradle clean buildExtension
+```
+
+The generated archive is placed under `ghidra-extension/dist/`. Install it through Ghidra's **Extension Manager**, restart Ghidra if requested, and enable **Ghidra MCP** for the active tool.
+
+The plugin starts a local server on `127.0.0.1:8080`. Set the JVM property `-Dghidra.mcp.port=PORT` if another port is needed. An optional bearer token can be enforced with `-Dghidra.mcp.token=SECRET`; use the same value in `GHIDRA_TOKEN` for the bridge.
 
 ### Install the Python bridge
 
@@ -46,11 +54,12 @@ python -m venv .venv
 pip install -e .
 ```
 
-The package requires Python 3.10+ and the official `mcp` SDK. Set `GHIDRA_URL` when using a non-default port:
+The package requires Python 3.10+ and the official `mcp` SDK. Configure the endpoint and timeout; configure `GHIDRA_TOKEN` only when the extension was started with `ghidra.mcp.token`:
 
 ```bash
 export GHIDRA_URL=http://127.0.0.1:8080/api/v1
 export GHIDRA_TIMEOUT=30
+export GHIDRA_TOKEN=SECRET  # optional; must match ghidra.mcp.token
 ```
 
 ## MCP client configuration
@@ -97,13 +106,16 @@ Arbitrary Ghidra script execution is not enabled in the initial bridge. It shoul
 python -m pytest -q
 python tests/sdk_smoke.py
 python -m py_compile bridge/src/ghidra_mcp/server.py
+
+cd ghidra-extension
+GHIDRA_INSTALL_DIR=/opt/ghidra_12.1.3_PUBLIC gradle clean buildExtension
 ```
 
 The Java extension must be compiled against the same Ghidra version that will load it. The local HTTP contract is versioned under `/api/v1`; alternative bridges should use that contract rather than importing Java classes.
 
 ## Security model
 
-The server binds to loopback, does not accept arbitrary script execution, validates operation names, uses request timeouts, and returns structured JSON errors. If the listener is configured for a non-loopback interface, set `GHIDRA_TOKEN` and place it behind a trusted network boundary. Do not expose the extension directly to the public internet.
+The server binds to loopback, does not accept arbitrary script execution, validates operation names, bounds result and decompiler requests, uses bridge-side request timeouts, and returns structured JSON errors. Set `ghidra.mcp.token` and matching `GHIDRA_TOKEN` to require a bearer token on every operation request. The current implementation deliberately does not support a non-loopback bind option; do not expose the extension directly to the public internet.
 
 ## License
 
