@@ -1,0 +1,4 @@
+MODULE NAME: GhidraMCP
+MODULE DESCRIP: Local HTTP bridge exposing Ghidra analysis operations to MCP clients.
+MODULE VENDOR: Manus AI
+MODULE VERSION: 0.1.0

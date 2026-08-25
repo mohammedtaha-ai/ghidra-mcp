@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghidra-mcp-bridge"
+version = "0.1.0"
+description = "MCP bridge for the Ghidra MCP Server extension"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.20.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+ghidra-mcp = "ghidra_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

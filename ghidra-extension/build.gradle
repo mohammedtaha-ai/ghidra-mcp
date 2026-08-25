@@ -1,0 +1,22 @@
+apply plugin: 'java'
+
+extension {
+    name = 'GhidraMCP'
+    description = 'Local HTTP bridge exposing Ghidra analysis operations to MCP clients.'
+    author = 'Manus AI'
+    createdOn = '2026-08-25'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':Ghidra')
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
